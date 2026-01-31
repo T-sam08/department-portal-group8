@@ -1,0 +1,1 @@
+export default function Timetable() { return <h1>Timetable Page</h1> }
