@@ -65,7 +65,7 @@ const Login = () => {
         if (passkey === STUDENT_PASSKEY) {
           role = 'student';
         } else if (passkey === STAFF_PASSKEY) {
-          role = 'admin'; 
+          role = 'staff'; 
           finalMatric = "STAFF"; // Staff members do not require a matric number
         } else {
           throw new Error("Invalid Passkey. Please contact the department.");

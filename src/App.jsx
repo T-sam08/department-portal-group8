@@ -14,7 +14,7 @@ import Admin from './components/Admin';
 
 /**
  * AdminProtectedRoute
- * Only allows users with role: 'admin' (Staff) to access specific pages.
+ * Only allows users with role: 'staff' to access specific pages.
  * Redirects students back to their dashboard if they try to force access.
  */
 const AdminProtectedRoute = ({ user, userRole, isLoading }) => {
@@ -24,7 +24,7 @@ const AdminProtectedRoute = ({ user, userRole, isLoading }) => {
     return <Navigate to="/" replace />; // Not logged in? Go to Login
   }
   
-  if (userRole !== 'admin') {
+  if (userRole !== 'staff') {
     return <Navigate to="/dashboard" replace />; // Student trying to access Admin area? Kick them out
   }
 
