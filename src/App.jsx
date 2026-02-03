@@ -89,7 +89,7 @@ function App() {
         {/* Route Group: RESTRICTED to Staff Only (Admin) */}
         <Route element={<AdminProtectedRoute user={user} userRole={userRole} isLoading={isLoading} />}>
           <Route path="/upload" element={<Upload />} />
-          <Route path="/admin-dashboard" element={<Admin />} />
+          <Route path="/admin" element={<Admin />} />
         </Route>
         
         {/* Catch-All: Redirect unknown URLs back to home */}
