@@ -1,52 +1,72 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { auth, db } from '../firebase/firebase';
-import { doc, getDoc } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
+
+// --- FIREBASE IMPORTS EXPLAINED ---
+// doc, getDoc: Used to fetch the specific User Profile (Name, Role).
+// collection, query, orderBy, limit, getDocs: Used to fetch the ONE latest notice for the notification card.
+import { doc, getDoc, collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 
 const Dashboard = () => {
   const navigate = useNavigate();
   
-  // This holds the user's info (like name and role). 
-  // I set the default to 'student' so the page doesn't break while loading.
+  // State for User Data (Name, Role)
   const [userData, setUserData] = useState({ fullName: '', role: 'student' });
-  const [loading, setLoading] = useState(true);
   
-  // This controls the sidebar menu on mobile phones (open or closed)
+  // State for the Latest Notice (The "Smart Notification" feature)
+  const [latestNotice, setLatestNotice] = useState(null);
+  
+  const [loading, setLoading] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-  // When the page loads, this function gets the current user's details from the database
   useEffect(() => {
-    const fetchUserData = async () => {
+    const fetchData = async () => {
       const user = auth.currentUser;
       
       if (user) {
-        // Look up the user in the 'users' collection using their unique ID
+        // --- 1. FETCH USER PROFILE ---
+        // We look for the document that matches the user's ID
         const docRef = doc(db, "users", user.uid);
         const docSnap = await getDoc(docRef);
         
         if (docSnap.exists()) {
-          // If we found them, save their data to our state variable
           setUserData(docSnap.data());
         }
+
+        // --- 2. FETCH LATEST NOTICE ---
+        try {
+            // "Go to 'notices' collection, sort by date (newest first), and give me only 1."
+            const noticeQuery = query(
+                collection(db, 'notices'), 
+                orderBy('createdAt', 'desc'), 
+                limit(1)
+            );
+            const noticeSnapshot = await getDocs(noticeQuery);
+            
+            // If we found a notice, save it to state so we can display it
+            if (!noticeSnapshot.empty) {
+                setLatestNotice(noticeSnapshot.docs[0].data());
+            }
+        } catch (error) {
+            console.error("Error fetching notice:", error);
+        }
       }
-      setLoading(false); // Stop the loading screen
+      setLoading(false);
     };
 
-    fetchUserData();
+    fetchData();
   }, []);
 
-  // This function handles logging out
   const handleLogout = async () => {
-    await signOut(auth); // Sign out from Firebase
-    navigate('/'); // Go back to the login page
+    await signOut(auth);
+    navigate('/');
   };
 
-  // Simple check to see if the logged-in person is a staff member
-  // If this is true, I will show the extra 'Upload' and 'Admin' buttons later
+  // Helper to check if user is Staff (to show Admin buttons)
   const isStaff = userData.role === 'staff' || userData.role === 'admin';
 
-  // --- SVG Icons (I put them here to avoid installing extra libraries) ---
+  // --- ICONS ---
   const MenuIcon = () => <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>;
   const CloseIcon = () => <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>;
   const HomeIcon = () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>;
@@ -61,7 +81,7 @@ const Dashboard = () => {
   return (
     <div className="flex h-screen bg-gray-50">
       
-      {/* Dark overlay for mobile when the menu is open */}
+      {/* Mobile Sidebar Overlay */}
       {isSidebarOpen && (
         <div 
           className="fixed inset-0 bg-black bg-opacity-50 z-20 md:hidden"
@@ -69,7 +89,7 @@ const Dashboard = () => {
         ></div>
       )}
 
-      {/* --- Sidebar Section --- */}
+      {/* --- SIDEBAR --- */}
       <aside className={`
         fixed md:static inset-y-0 left-0 z-30 w-64 bg-blue-900 text-white transform transition-transform duration-300 ease-in-out shadow-xl
         ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} 
@@ -77,76 +97,52 @@ const Dashboard = () => {
       `}>
         <div className="p-6 border-b border-blue-800">
           <h1 className="text-2xl font-bold tracking-wider">Portal</h1>
-          {/* Display role so the user knows if they are logged in as Student or Staff */}
           <p className="text-blue-200 text-sm capitalize">{userData.role} Access</p>
         </div>
 
         <nav className="mt-6 px-4 space-y-2">
           
-          {/* Dashboard Link (Visible to everyone) */}
-          <button 
-            onClick={() => { setIsSidebarOpen(false); }}
-            className="w-full flex items-center gap-3 px-4 py-3 bg-blue-800 rounded-lg text-white"
-          >
+          <button onClick={() => setIsSidebarOpen(false)} className="w-full flex items-center gap-3 px-4 py-3 bg-blue-800 rounded-lg text-white">
             <HomeIcon /> <span>Dashboard</span>
           </button>
           
-          {/* Timetable Link (Visible to everyone) */}
-          <button 
-            onClick={() => { navigate('/timetable'); }}
-            className="w-full flex items-center gap-3 px-4 py-3 text-blue-100 hover:bg-blue-800 hover:text-white rounded-lg transition"
-          >
+          <button onClick={() => navigate('/timetable')} className="w-full flex items-center gap-3 px-4 py-3 text-blue-100 hover:bg-blue-800 hover:text-white rounded-lg transition">
             <CalendarIcon /> <span>Timetables</span>
           </button>
 
-          {/* Notices Link (Visible to everyone) */}
-          <button 
-            onClick={() => { navigate('/notices'); }}
-            className="w-full flex items-center gap-3 px-4 py-3 text-blue-100 hover:bg-blue-800 hover:text-white rounded-lg transition"
-          >
+          <button onClick={() => navigate('/notices')} className="w-full flex items-center gap-3 px-4 py-3 text-blue-100 hover:bg-blue-800 hover:text-white rounded-lg transition">
             <NoticeIcon /> <span>Notices</span>
           </button>
 
-          {/* --- Staff Only Section --- */}
-          {/* I'm using the 'isStaff' variable I made earlier to hide this section from students */}
+          {/* STAFF ONLY BUTTONS */}
           {isStaff && (
             <>
               <div className="pt-4 pb-2">
                 <p className="text-xs text-blue-400 uppercase font-semibold px-4">Staff Controls</p>
               </div>
 
-              <button 
-                onClick={() => { navigate('/upload'); }}
-                className="w-full flex items-center gap-3 px-4 py-3 text-blue-100 hover:bg-blue-800 hover:text-white rounded-lg transition"
-              >
+              <button onClick={() => navigate('/upload')} className="w-full flex items-center gap-3 px-4 py-3 text-blue-100 hover:bg-blue-800 hover:text-white rounded-lg transition">
                 <UploadIcon /> <span>Upload</span>
               </button>
 
-              <button 
-                onClick={() => { navigate('/admin'); }}
-                className="w-full flex items-center gap-3 px-4 py-3 text-blue-100 hover:bg-blue-800 hover:text-white rounded-lg transition"
-              >
+              <button onClick={() => navigate('/admin')} className="w-full flex items-center gap-3 px-4 py-3 text-blue-100 hover:bg-blue-800 hover:text-white rounded-lg transition">
                 <AdminIcon /> <span>Admin Panel</span>
               </button>
             </>
           )}
 
-          {/* Logout Button */}
           <div className="pt-8 mt-8 border-t border-blue-800">
-            <button 
-              onClick={handleLogout}
-              className="w-full flex items-center gap-3 px-4 py-3 text-red-200 hover:bg-red-600 hover:text-white rounded-lg transition"
-            >
+            <button onClick={handleLogout} className="w-full flex items-center gap-3 px-4 py-3 text-red-200 hover:bg-red-600 hover:text-white rounded-lg transition">
               <LogoutIcon /> <span>Logout</span>
             </button>
           </div>
         </nav>
       </aside>
 
-      {/* --- Main Content Area --- */}
+      {/* --- MAIN CONTENT --- */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
         
-        {/* Header for Mobile (Shows the menu button) */}
+        {/* Mobile Header */}
         <header className="bg-white shadow-sm p-4 md:hidden flex justify-between items-center z-10">
           <h2 className="text-lg font-bold text-blue-900">Portal</h2>
           <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="text-blue-900">
@@ -154,7 +150,7 @@ const Dashboard = () => {
           </button>
         </header>
 
-        {/* The main scrollable area */}
+        {/* Scrollable Content */}
         <main className="flex-1 overflow-y-auto p-4 md:p-8">
           
           <div className="mb-8">
@@ -166,7 +162,7 @@ const Dashboard = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             
-            {/* Timetable Card */}
+            {/* 1. Timetable Card */}
             <div onClick={() => navigate('/timetable')} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 cursor-pointer hover:shadow-md transition">
               <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-900 mb-4">
                 <CalendarIcon />
@@ -175,7 +171,7 @@ const Dashboard = () => {
               <p className="text-gray-500 text-sm mt-2">Search by course/lecturer and download PDFs.</p>
             </div>
 
-            {/* Notices Card */}
+            {/* 2. Notices Card */}
             <div onClick={() => navigate('/notices')} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 cursor-pointer hover:shadow-md transition">
               <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center text-orange-600 mb-4">
                 <NoticeIcon />
@@ -184,22 +180,34 @@ const Dashboard = () => {
               <p className="text-gray-500 text-sm mt-2">View important announcements and updates.</p>
             </div>
 
-            {/* Notifications Card */}
+            {/* 3. NOTIFICATION CARD (Smart) */}
             <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
               <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-4">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
               </div>
               <h3 className="text-xl font-bold text-gray-800">Notifications</h3>
-              <p className="text-gray-500 text-sm mt-2">No new alerts at the moment.</p>
+              
+              {/* LOGIC: If we found a notice, show it. If not, show "No new alerts". */}
+              {latestNotice ? (
+                  <div className="mt-2">
+                     <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ${latestNotice.type === 'urgent' ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600'}`}>
+                        New
+                     </span>
+                     <p className="text-sm font-medium text-gray-700 mt-1 line-clamp-2">{latestNotice.title}</p>
+                     <button onClick={() => navigate('/notices')} className="text-xs text-blue-600 hover:underline mt-1">Read more &rarr;</button>
+                  </div>
+              ) : (
+                  <p className="text-gray-500 text-sm mt-2">No new alerts at the moment.</p>
+              )}
             </div>
 
-            {/* --- Staff Upload Card (Only visible if isStaff is true) --- */}
+            {/* 4. Staff Upload Card (Only visible to Staff) */}
             {isStaff && (
               <div onClick={() => navigate('/upload')} className="bg-white p-6 rounded-xl shadow-sm border border-blue-200 cursor-pointer hover:shadow-md transition bg-blue-50">
                 <div className="w-12 h-12 bg-blue-200 rounded-full flex items-center justify-center text-blue-900 mb-4">
                   <UploadIcon />
                 </div>
-                <h3 className="text-xl font-bold text-gray-800">Quick Upload</h3>
+                <h3 className="text-xl font-bold text-gray-800">Upload</h3>
                 <p className="text-gray-600 text-sm mt-2">Post a new timetable or announcement.</p>
               </div>
             )}
