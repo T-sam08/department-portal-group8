@@ -11,8 +11,8 @@ The system features a **Role-Based Access Control (RBAC)** architecture, ensurin
 ### Key Features
 * **Secure Authentication:** Custom passkey verification system to automatically assign **Student** or **Staff** roles during registration.
 * **Smart Dashboard:**
-    * **Student View (Green Theme):** Focuses on consumption (Timetables, Notices).
-    * **Staff View (Purple Theme):** Includes administrative tools (Upload, Admin Panel).
+    * **Student View (Unified Blue UI):** Focuses on consumption (Timetables, Notices).
+    * **Staff View (Role-Protected UI):** Includes administrative tools (Upload, Admin Panel).
     * **Live Notifications:** The dashboard automatically fetches and displays the latest urgent notice.
 * **Dynamic Timetable:**
     * **Filtering:** Students see schedules specific to their level (100L–500L).
@@ -65,13 +65,13 @@ Since the application uses Role-Based Access, use the following credentials or p
 1.  Go to the **Sign Up** page.
 2.  Enter Name, Email, and Password.
 3.  **CRITICAL:** Enter the Department Passkey: `ICE2026`
-4.  *Result:* You will be redirected to the **Student Dashboard** (Green UI). You **cannot** see the Upload or Admin buttons.
+4.  *Result:* You will be redirected to the **Student Dashboard**. You **cannot** see the Upload or Admin buttons.
 
 ### **Scenario B: Registering as Staff**
 1.  Go to the **Sign Up** page.
 2.  Enter Name, Email, and Password.
 3.  **CRITICAL:** Enter the Staff Passkey: `ICE STAFF`
-4.  *Result:* You will be redirected to the **Staff Dashboard** (Purple UI). You **will** see "Quick Upload" and "Admin Panel" options.
+4.  *Result:* You will be redirected to the **Staff Dashboard**. You **will** see "Quick Upload" and "Admin Panel" options.
 
 ---
 
